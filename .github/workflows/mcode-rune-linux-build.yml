@@ -160,6 +160,9 @@ jobs:
           MCODE_BROWSER_ENGINE_TRUST: ${{ steps.engine.outputs.trust }}
           MCODE_BROWSER_CEF_TRUST: ${{ steps.engine.outputs.cef_trust }}
           MCODE_OFFICE_ENGINE_TRUST: ${{ steps.office.outputs.trust }}
+          # The rebrand has no @mcode CLI on npm yet; bundle none and let the app's own
+          # installer fetch one at runtime. Flip back on when the package is published.
+          MCODE_RUNE_BUNDLE_CLI: "0"
         run: |
           apps/desktop/scripts/set-crate-version.sh "$PWD" "$MCODE_RUNE_VERSION"
           cargo build --locked -p mcode-desktop --profile release-quick
