@@ -134,9 +134,16 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 fetch_index() {
-  local out="$work/index.json"
-  curl -fsS --retry 3 --connect-timeout 15 --max-time 30 "$index_url" -o "$out" ||
-    die "Could not fetch browser engine index $index_url."
+  local out="$work/index.json" status
+  status=$(curl -sS --retry 3 --connect-timeout 15 --max-time 30 -w '%{http_code}' "$index_url" -o "$out" 2>/dev/null) || status=000
+  if [ "$mode" = "--plan-state" ] && [ "$status" != 200 ]; then
+    # No live index yet (404 or unreachable): the build proceeds without a pin
+    # and the browser reports NotPublished. Only planning is forgiving; the
+    # publish assertions below still require a reachable, valid index.
+    printf 'no-index'
+    return 0
+  fi
+  [ "$status" = 200 ] || die "Could not fetch browser engine index $index_url (HTTP $status)."
   jq -e 'type == "object" and (.release | type == "object") and (.release.version | type == "string") and (.release.targets | type == "object")' "$out" > /dev/null ||
     die "Browser engine index $index_url is not valid release JSON."
   printf '%s' "$out"
@@ -336,6 +343,17 @@ index_file=$(fetch_index)
 
 case "$mode" in
   --plan-state)
+    if [ "$index_file" = "no-index" ]; then
+      # No live index yet: nothing is pinned, everything reports NotPublished.
+      echo "complete=false"
+      echo "mode=none"
+      echo "cef_complete=false"
+      echo "linux_x64_sha256="
+      echo "linux_arm64_sha256="
+      echo "cef_linux_x64_sha256="
+      echo "cef_linux_arm64_sha256="
+      exit 0
+    fi
     cef_complete=false
     cef_x64=""
     cef_arm64=""
