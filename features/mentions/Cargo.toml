@@ -1,0 +1,20 @@
+[package]
+name = "mcode-feature-mentions"
+version = "0.0.1"
+description = "Composer @ mentions popover, search state machine, badges, session chips, and wire encoding for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-search = { path = "../../crates/mcode-search" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-theme-mcode.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

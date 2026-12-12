@@ -1,0 +1,25 @@
+[package]
+name = "mcode-feature-annotations"
+version = "0.0.1"
+description = "Timeline and terminal quote toolbar, composer comment cards, floating quote-comment editor, and code/diff line comments for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-code-view = { path = "../../crates/mcode-code-view" }
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+mcode-search = { path = "../../crates/mcode-search" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit.workspace = true
+rune-knobs.workspace = true
+rune-theme-mcode.workspace = true
+serde_json.workspace = true
+session-view = { path = "../../crates/session-view" }
+
+[lints]
+workspace = true

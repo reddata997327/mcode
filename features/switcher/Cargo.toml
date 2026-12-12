@@ -1,0 +1,20 @@
+[package]
+name = "mcode-feature-switcher"
+version = "0.0.1"
+description = "Command/file/session palette switcher, shared session search index, and project/worktree/branch switcher for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-search = { path = "../../crates/mcode-search" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit.workspace = true
+rune-theme-mcode.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,21 @@
+[package]
+name = "mcode-feature-narrow"
+version = "0.0.1"
+description = "Narrow-window (<768px) layout mode, view switcher, tabs drawer, More drawer, and draggable sheets for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+harness-log = { path = "../../crates/harness-log" }
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit.workspace = true
+rune-theme-mcode.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

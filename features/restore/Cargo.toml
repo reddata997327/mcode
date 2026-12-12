@@ -1,0 +1,22 @@
+[package]
+name = "mcode-feature-restore"
+version = "0.0.1"
+description = "Window state restoration, composer drafts, blob attachments, timeline places, boot previews, offline transcript copies, and draft undo persistence for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+mcode-servers = { path = "../../crates/mcode-servers" }
+mcode-storage = { path = "../../crates/mcode-storage" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true

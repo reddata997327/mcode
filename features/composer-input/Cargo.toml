@@ -1,0 +1,27 @@
+[package]
+name = "mcode-feature-composer-input"
+version = "0.0.1"
+description = "Composer attachments, file uploads, dropzone overlay, suggestions state machine, history popover, slash commands, and prompt history for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-platform = { path = "../../crates/mcode-platform" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+mcode-search = { path = "../../crates/mcode-search" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit.workspace = true
+rune-theme-mcode.workspace = true
+serde_json.workspace = true
+session-view = { path = "../../crates/session-view" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[lints]
+workspace = true

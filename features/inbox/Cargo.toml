@@ -1,0 +1,23 @@
+[package]
+name = "mcode-feature-inbox"
+version = "0.0.1"
+description = "Session prompt queue strip, drag/edit/rewrite state machines, durable prompt outbox, and receipt checks for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-platform = { path = "../../crates/mcode-platform" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+mcode-storage = { path = "../../crates/mcode-storage" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit.workspace = true
+rune-theme-mcode.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

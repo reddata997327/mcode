@@ -1,0 +1,35 @@
+[package]
+name = "mcode-web"
+version = "0.0.1"
+description = "MCode (Rune) in a browser: thin wasm32/WebGPU entry over mcode-desktop"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "mcode_web"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+test = false
+doctest = false
+
+[features]
+# Opt-in zero-backend static WebGPU playground preview (embedded fixture + interactive story).
+playground = ["mcode-desktop/web-preview"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+mcode-desktop = { path = "../desktop", default-features = false }
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-storage = { path = "../../crates/mcode-storage" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+# `jspi` enables JS Promise Integration task fibers (`rune::task::start_runners`, `wait`, `sleep`).
+rune = { workspace = true, features = ["avif", "jspi"] }
+rune-kit = { workspace = true, features = ["mermaid"] }
+rune-theme-mcode = { workspace = true, features = ["slim-web-icons"] }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Document", "History", "Location", "Navigator", "PopStateEvent", "UrlSearchParams", "Window", "console"] }
+
+[lints]
+workspace = true

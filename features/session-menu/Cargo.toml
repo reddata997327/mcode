@@ -1,0 +1,20 @@
+[package]
+name = "mcode-feature-session-menu"
+version = "0.0.1"
+description = "Session right-click context menus, inline and dialog rename, undoable delete, export, and per-session read/mute/hide preferences for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

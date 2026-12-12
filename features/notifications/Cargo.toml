@@ -1,0 +1,20 @@
+[package]
+name = "mcode-feature-notifications"
+version = "0.0.1"
+description = "System notifications, actionable permission/question toasts, coordinator, and activation helpers for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+rune.workspace = true
+rune-notify.workspace = true
+serde_json.workspace = true
+win-install = { path = "../../crates/win-install" }
+
+[lints]
+workspace = true

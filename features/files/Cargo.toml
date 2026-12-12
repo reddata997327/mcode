@@ -1,0 +1,28 @@
+[package]
+name = "mcode-feature-files"
+version = "0.0.1"
+description = "Workspace file tree, file viewer, Markdown/HTML/table/Mermaid/image/video previews, link resolution, and file watcher engine for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+harness-log = { path = "../../crates/harness-log" }
+browser-policy = { path = "../../crates/browser-policy" }
+mcode-code-view = { path = "../../crates/mcode-code-view" }
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-search = { path = "../../crates/mcode-search" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit = { workspace = true, features = ["markdown", "mermaid"] }
+rune-theme-mcode.workspace = true
+rustc-hash.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+scraper = { version = "0.24", default-features = false }
+
+[lints]
+workspace = true

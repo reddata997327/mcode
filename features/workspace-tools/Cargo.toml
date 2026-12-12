@@ -1,0 +1,21 @@
+[package]
+name = "mcode-feature-workspace-tools"
+version = "0.0.1"
+description = "New worktree branch picker, per-folder rune client MCP hub, Home session search, and full-text storage search for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-search = { path = "../../crates/mcode-search" }
+mcode-storage = { path = "../../crates/mcode-storage" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-theme-mcode.workspace = true
+rustc-hash.workspace = true
+
+[lints]
+workspace = true

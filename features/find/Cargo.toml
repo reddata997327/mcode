@@ -1,0 +1,22 @@
+[package]
+name = "mcode-feature-find"
+version = "0.0.1"
+description = "Session timeline Find (Cmd/Ctrl+F) state machine, incremental transcript search index, match highlighting, and find bar for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+memchr = "2"
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-kit = { path = "../../crates/mcode-kit" }
+mcode-search = { path = "../../crates/mcode-search" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit = { workspace = true, features = ["markdown"] }
+rune-theme-mcode.workspace = true
+session-view = { path = "../../crates/session-view" }
+
+[lints]
+workspace = true

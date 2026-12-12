@@ -1,0 +1,21 @@
+[package]
+name = "mcode-feature-panels"
+version = "0.0.1"
+description = "Session side, split, and bottom panel strip, drag/resize/closing state machines, launchers, menus, and persistence for MCode (Rune)"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+mcode-i18n = { path = "../../crates/mcode-i18n" }
+mcode-kernel = { path = "../../crates/mcode-kernel" }
+mcode-runtime = { path = "../../crates/mcode-runtime" }
+mcode-ui = { path = "../../crates/mcode-ui" }
+rune.workspace = true
+rune-kit = { workspace = true, features = ["mermaid"] }
+rune-knobs.workspace = true
+rune-theme-mcode.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

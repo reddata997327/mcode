@@ -1,0 +1,25 @@
+//! Desktop Studio console adapter over `mcode_plugin_runtime::console`.
+
+pub use mcode_plugin_runtime::console::{Line, clear, clear_for, eval_here, lines_for, push, reloaded, version};
+
+use crate::App;
+
+/// Every line as typed `ConsoleLine` records, oldest first.
+pub fn lines(app: &App) -> Vec<mcode_plugin_spec::ConsoleLine> {
+    mcode_plugin_runtime::console::line_records_with(|plugin| {
+        app.plugins.list.iter().find(|p| p.manifest.id == plugin)?.origin.dir()
+    })
+}
+
+/// Runs `source` in plugin `plugin`'s window VM, under its watchdog: as an expression first
+/// (`return (<source>)`), else as a statement block.
+pub fn eval(app: &App, plugin: &str, source: &str) -> Result<String, String> {
+    let script = app
+        .plugins
+        .list
+        .iter()
+        .find(|p| p.manifest.id == plugin)
+        .and_then(crate::plugin_host::Plugin::script)
+        .ok_or_else(|| format!("{plugin} isn't running in this window"))?;
+    super::cx::enter(app, || mcode_plugin_runtime::console::eval_script(script, source))
+}
