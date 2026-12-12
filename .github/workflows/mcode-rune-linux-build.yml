@@ -61,8 +61,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x64, host: blacksmith-4vcpu-ubuntu-2404, wanted: true }
-          - { arch: arm64, host: blacksmith-4vcpu-ubuntu-2404-arm, wanted: "${{ inputs.arm64 == true }}" }
+          - { arch: x64, host: ubuntu-latest, wanted: true }
+          - { arch: arm64, host: ubuntu-24.04-arm, wanted: "${{ inputs.arm64 == true }}" }
     runs-on: ${{ matrix.host }}
     timeout-minutes: 120
     env:
