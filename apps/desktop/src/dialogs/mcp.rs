@@ -131,7 +131,7 @@ impl Feature<App> for McpFeature {
                     let p = &crate::palette::pal(s.dark(cx));
                     view::layer(s, p, cx)
                 })
-                .above(crate::connect::WELCOME_OVERLAY_ID)
+                .above(crate::connect::OVERLAY_ID)
                 .with_key(|s, ev, tx| key(s, ev, tx))
                 // Visually above `connect`, runs after `connect` so an open Connect dialog handles
                 // Escape/picker keys ahead of `mcp::key`'s global `Bind::McpToggle` (`mod+;`).

@@ -344,7 +344,7 @@ impl Feature<App> for ConnectFeature {
             dialog_overlay!(OVERLAY_ID, crate::message_nav::JUMP_OVERLAY_ID, view::layer, close)
                 .with_key(|s, ev, tx| key(s, ev, tx)),
         );
-        builder.register_overlay(dialog_overlay!(USAGE_LIMIT_OVERLAY_ID, WELCOME_OVERLAY_ID, usage_limit::layer, usage_limit::close));
+        builder.register_overlay(dialog_overlay!(USAGE_LIMIT_OVERLAY_ID, OVERLAY_ID, usage_limit::layer, usage_limit::close));
         builder.register_overlay(dialog_overlay!(UNPAID_OVERLAY_ID, USAGE_LIMIT_OVERLAY_ID, unpaid::layer, unpaid::close));
     }
 }
