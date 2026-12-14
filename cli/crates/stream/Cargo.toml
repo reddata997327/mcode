@@ -1,0 +1,16 @@
+[package]
+name = "mcode-stream"
+description = "Chunk envelope and resume token for a streaming table: magic RC ver 1, header, cursor, seq, rows and a 32-byte mac; cbor payload tagged with an HMAC, single-attach, 24h TTL, seq floor."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+bytes.workspace = true
+ring.workspace = true
+thiserror.workspace = true

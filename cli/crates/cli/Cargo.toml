@@ -1,0 +1,54 @@
+[package]
+name = "mcode-cli"
+description = "The mcode binary."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mcode"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+futures-util.workspace = true
+indexmap.workspace = true
+log = { workspace = true, features = ["kv"] }
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+unicode-width.workspace = true
+url.workspace = true
+# The terminal size and raw reads of the prompt kit.
+romatui.workspace = true
+mcode-acp.workspace = true
+mcode-api.workspace = true
+mcode-latex.workspace = true
+mcode-local.workspace = true
+mcode-mermaid.workspace = true
+mcode-mini.workspace = true
+mcode-plugin.workspace = true
+mcode-server.workspace = true
+mcode-service.workspace = true
+mcode-store.workspace = true
+mcode-tui.workspace = true
+mcode-ui.workspace = true
+mcode-util.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["termios", "event", "pty"] }
+libc.workspace = true
+
+[features]
+# TypeScript TUI plugins on the JS host: the pipe carrier, the JS host and its embedded `host.ts` and `compat.js`
+# (ts-feature). On by default; `MCODE_PLUGIN_JS=0` still turns the host off at run time.
+default = ["ts", "script"]
+ts = ["mcode-tui/ts", "mcode-plugin/ts"]
+# Script plugins, in process. On by default; `MCODE_PLUGIN_SCRIPT=0` turns them off at run time.
+script = ["mcode-tui/script"]

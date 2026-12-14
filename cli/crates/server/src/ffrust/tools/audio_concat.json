@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bit_depth": {
+      "description": "WAV sample format (default 16).",
+      "enum": [
+        "16",
+        "24",
+        "32",
+        "f32"
+      ],
+      "type": "string"
+    },
+    "format": {
+      "description": "Output format (default wav).",
+      "enum": [
+        "wav",
+        "s16le",
+        "f32le"
+      ],
+      "type": "string"
+    },
+    "inputs": {
+      "description": "Ordered list of audio file paths to concatenate.",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "output": {
+      "description": "Path for the merged output file.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "inputs",
+    "output"
+  ],
+  "type": "object"
+}

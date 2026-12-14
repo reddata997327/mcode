@@ -1,0 +1,54 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bit_depth": {
+      "description": "WAV sample format (default 16).",
+      "enum": [
+        "16",
+        "24",
+        "32",
+        "f32"
+      ],
+      "type": "string"
+    },
+    "curve": {
+      "description": "Fade shape (default linear).",
+      "enum": [
+        "linear",
+        "exp",
+        "log"
+      ],
+      "type": "string"
+    },
+    "fade_in_ms": {
+      "description": "Fade-in duration in ms (default 0 = none).",
+      "type": "number"
+    },
+    "fade_out_ms": {
+      "description": "Fade-out duration in ms (default 0 = none).",
+      "type": "number"
+    },
+    "format": {
+      "description": "Output format (default wav).",
+      "enum": [
+        "wav",
+        "s16le",
+        "f32le"
+      ],
+      "type": "string"
+    },
+    "input": {
+      "description": "Path to the source audio file.",
+      "type": "string"
+    },
+    "output": {
+      "description": "Path for the output file.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "input",
+    "output"
+  ],
+  "type": "object"
+}

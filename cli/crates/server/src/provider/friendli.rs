@@ -1,0 +1,90 @@
+//! FriendliAI — endpoint, key variables and the model catalog.
+//!
+//! Full details: `provider/friendli.md` (endpoint, requirements, every model).
+
+use crate::provider::{model, Kind, Model, Spec};
+
+pub const SPEC: Spec = Spec {
+    id: "friendli",
+    name: "FriendliAI",
+    kind: Kind::OpenAi,
+    base: "https://api.friendli.ai/serverless/v1",
+    env: &["FRIENDLI_TOKEN"],
+    models_path: Some("/models"),
+    models: MODELS,
+};
+
+pub const MODELS: &[Model] = &[
+    model!(
+        "google/gemma-4-31B-it",
+        "Gemma 4 31B IT",
+        262144.0,
+        32768.0,
+        &["text", "image"],
+        true,
+        true,
+        Some(0.14),
+        Some(0.4),
+        "2026-04-02",
+    ),
+    model!(
+        "zai-org/GLM-5.3-Flash",
+        "GLM-5.3-Flash",
+        1048576.0,
+        131072.0,
+        &["text", "image", "video"],
+        true,
+        true,
+        Some(0.15),
+        Some(0.5),
+        "2026-08-26",
+    ),
+    model!(
+        "zai-org/GLM-5.3",
+        "GLM-5.3",
+        1048576.0,
+        131072.0,
+        &["text"],
+        true,
+        true,
+        Some(1.26),
+        Some(3.96),
+        "2026-08-14",
+    ),
+    model!(
+        "zai-org/GLM-5.2",
+        "GLM-5.2",
+        1048576.0,
+        131072.0,
+        &["text"],
+        true,
+        true,
+        Some(1.4),
+        Some(4.4),
+        "2026-06-13",
+    ),
+    model!(
+        "zai-org/GLM-5.4",
+        "GLM-5.4",
+        1048576.0,
+        131072.0,
+        &["text", "image", "video"],
+        true,
+        true,
+        Some(1.4),
+        Some(4.4),
+        "2026-11-23",
+    ),
+    model!(
+        "meta-llama-3.3-70b-instruct",
+        "meta-llama-3.3-70b-instruct",
+        131072.0,
+        8192.0,
+        &["text"],
+        true,
+        false,
+        None,
+        None,
+        "",
+    ),
+];

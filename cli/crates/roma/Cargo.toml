@@ -1,0 +1,15 @@
+[package]
+name = "roma"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The roma agent: scans mcode for tools, skills, servers, sources and extensions, rebuilds its brain (roma.gguf), and plans any task with full decision power."
+
+[[bin]]
+name = "roma"
+path = "src/main.rs"
+
+[dependencies]
+skill = { path = "../skill" }
+llm = { path = "../llm" }
+libc.workspace = true

@@ -1,0 +1,26 @@
+[package]
+name = "ffrust"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "Pure-Rust audio toolkit: decode, trim, resample, gain, fade, waveform, concat (FFmpeg-inspired, no C dependencies)"
+license = "MIT"
+repository = "https://github.com/FFmpeg/FFmpeg"
+keywords = ["audio", "ffmpeg", "resample", "waveform"]
+categories = ["multimedia::audio"]
+
+[dependencies]
+symphonia = { version = "0.5", default-features = false, features = [
+    # formats
+    "wav", "aiff", "mp3", "flac", "ogg", "isomp4", "mkv", "caf",
+    # codecs
+    "pcm", "adpcm", "mp1", "mp2", "aac", "alac", "vorbis",
+] }   # pure-Rust audio decoding: wav/mp3/flac/ogg/vorbis/aac(m4a)/aiff/mkv
+hound = "3.5"              # pure-Rust WAV reader/writer
+rubato = "0.15"            # pure-Rust high-quality resampler (sinc)
+png = "0.17"               # pure-Rust PNG encoder (waveform images)
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

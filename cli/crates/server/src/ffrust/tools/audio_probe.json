@@ -1,0 +1,13 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "input": {
+      "description": "Path to the audio file to inspect.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "input"
+  ],
+  "type": "object"
+}

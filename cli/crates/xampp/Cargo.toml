@@ -1,0 +1,31 @@
+[package]
+name = "xampp"
+description = "XAMPP build system and service controller rebuilt in pure Rust: the createstack-rs builder, the xamppctl service controller, and the native xampp-agent toolset"
+edition = "2021"
+version = "1.0.0"
+license = "Apache-2.0"
+publish = false
+
+# The original was a four-crate workspace (core + three binaries); vendored here as one package
+# with the same lib name the binaries import (`xampp_build_core`) and one `[[bin]]` each.
+[lib]
+name = "xampp_build_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "createstack-rs"
+path = "src/bin/createstack-rs.rs"
+
+[[bin]]
+name = "xamppctl"
+path = "src/bin/xamppctl.rs"
+
+[[bin]]
+name = "xampp-agent"
+path = "src/bin/xampp-agent.rs"
+
+# Pure std: no external dependencies. The Tcl original shells out to tar/gzip/make/gcc; so does this.
+[lints]
+workspace = true
+
+[dependencies]

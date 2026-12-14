@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "sql": {
+      "type": "string",
+      "description": "SQL to execute"
+    },
+    "database": {
+      "type": "string",
+      "description": "default database"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "sql"
+  ]
+}

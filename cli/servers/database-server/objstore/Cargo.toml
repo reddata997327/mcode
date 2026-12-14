@@ -1,0 +1,13 @@
+[package]
+name = "objstore"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "S3-compatible object store for the pkr-stack replica: GET/HEAD/PUT, bucket listing, ETags. Pure Rust, zero dependencies."
+
+[[bin]]
+name = "objstore"
+path = "main.rs"
+
+[dependencies]

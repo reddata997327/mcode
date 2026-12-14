@@ -1,0 +1,12 @@
+[package]
+name = "skill"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The Rust half of every skill: a std-only ABI, a registry built from skills/*/skill.rs, and the `skill` runner."
+
+[[bin]]
+name = "skill"
+path = "src/main.rs"
+
+[dependencies]

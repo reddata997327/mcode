@@ -1,0 +1,16 @@
+[package]
+name = "lampp-httpd"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Apache-style web server for the XAMPP lab stack: static files, a PHP-subset interpreter (mysqli over the lab mysqld console), phpMyAdmin-lite, control endpoints. Pure Rust, zero dependencies."
+
+# standalone build (like azfront/objstore): not a member of the mcode workspace
+[workspace]
+
+[[bin]]
+name = "lampp-httpd"
+path = "main.rs"
+
+[dependencies]

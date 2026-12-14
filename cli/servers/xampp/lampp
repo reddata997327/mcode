@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""lampp — the ctlscript.sh port for the XAMPP lab stack in servers/xampp.
+
+Starts, stops and reports on the two lab daemons the way /opt/lampp/lampp
+does for Apache/MariaDB:
+
+    lampp start            # mysqld (3306 + JSON console 33061), then httpd
+    lampp stop
+    lampp restart
+    lampp status [--json]  # one line per service, or machine-readable
+    lampp sql "SHOW TABLES" [--db jazzcash_db]
+    lampp probe /shop/     # HTTP GET against the lab httpd
+    lampp reset            # wipe var/mysql and re-import the seed
+
+Binaries are looked up in ~/.mcode/bin first (installed by the build),
+then in target/release of this tree, then target/debug. All state lives in
+the paths from etc/lampp.conf; nothing outside $HOME is touched.
+"""
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+CONF = os.path.join(HERE, "etc", "lampp.conf")
+
+DEFAULTS = {
+    "http_listen": "127.0.0.1:8080",
+    "mysql_listen": "127.0.0.1:3306",
+    "mysql_console": "127.0.0.1:33061",
+    "seed": os.path.join(HERE, "seed", "lampp_seed.sql"),
+}
+
+HOME = os.path.expanduser("~")
+DEFAULTS["htdocs"] = os.path.join(HERE, "htdocs")
+DEFAULTS["datadir"] = os.path.join(
+    HOME, ".local/share/mcode/xampp/var/mysql"
+)
+DEFAULTS["logdir"] = os.path.join(HOME, ".local/state/mcode/xampp")
+
+
+def load_conf():
+    conf = dict(DEFAULTS)
+    try:
+        with open(CONF) as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                conf[k.strip()] = v.strip()
+    except FileNotFoundError:
+        pass
+    # allow env overrides, XAMPP-style
+    for k in list(conf):
+        env = "XAMPP_" + k.upper()
+        if env in os.environ:
+            conf[k] = os.environ[env]
+    # relative paths in lampp.conf resolve against the conf file's folder
+    conf_dir = os.path.dirname(CONF)
+    for k in ("htdocs", "datadir", "logdir", "seed"):
+        v = conf[k]
+        if not os.path.isabs(v) and not v.startswith("~"):
+            conf[k] = os.path.normpath(os.path.join(conf_dir, v))
+    for k in ("datadir", "logdir", "seed"):
+        conf[k] = os.path.expanduser(conf[k])
+    return conf
+
+
+CONF_OBJ = load_conf()
+
+
+def find_binary(name):
+    # the two daemons live in mysql/ and apache/ of this tree
+    crate = "mysql" if "mysqld" in name else "apache"
+    dirs = [
+        os.path.join(HOME, ".mcode/bin"),
+        os.path.join(HERE, crate, "target/release"),
+        os.path.join(HERE, crate, "target/debug"),
+    ]
+    for d in dirs:
+        p = os.path.join(d, name)
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def pid_path(service):
+    return os.path.join(CONF_OBJ["logdir"], f"{service}.pid")
+
+
+def read_pid(service):
+    try:
+        with open(pid_path(service)) as f:
+            pid = int(f.read().strip())
+        os.kill(pid, 0)
+        return pid
+    except (FileNotFoundError, ProcessLookupError, ValueError, PermissionError):
+        return None
+
+
+def log(service):
+    return os.path.join(CONF_OBJ["logdir"], f"{service}.log")
+
+
+def console_up():
+    try:
+        with socket.create_connection(
+            tuple(CONF_OBJ["mysql_console"].rsplit(":", 1)), timeout=1
+        ):
+            return True
+    except OSError:
+        return False
+
+
+def http_up(path="/__lampp/health"):
+    host, _, port = CONF_OBJ["http_listen"].rpartition(":")
+    if host in ("", "0.0.0.0"):
+        host = "127.0.0.1"
+    try:
+        with urllib.request.urlopen(
+            f"http://{host}:{port}{path}", timeout=2
+        ) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def mysqld_argv():
+    exe = find_binary("lampp-mysqld")
+    if not exe:
+        return None
+    return [
+        exe,
+        "--listen", CONF_OBJ["mysql_listen"],
+        "--console", CONF_OBJ["mysql_console"],
+        "--datadir", CONF_OBJ["datadir"],
+        "--seed", CONF_OBJ["seed"],
+    ]
+
+
+def httpd_argv():
+    exe = find_binary("lampp-httpd")
+    if not exe:
+        return None
+    return [
+        exe,
+        "--listen", CONF_OBJ["http_listen"],
+        "--htdocs", CONF_OBJ["htdocs"],
+        "--logdir", CONF_OBJ["logdir"],
+        "--mysql-console", CONF_OBJ["mysql_console"],
+    ]
+
+
+def spawn(service, argv):
+    os.makedirs(CONF_OBJ["logdir"], exist_ok=True)
+    with open(log(service), "ab") as lf:
+        p = subprocess.Popen(argv, stdout=lf, stderr=lf, start_new_session=True)
+    with open(pid_path(service), "w") as f:
+        f.write(str(p.pid))
+    return p
+
+
+def start():
+    rc = 0
+    # mysqld first, like ctlscript.sh starts mysql before apache
+    if not console_up():
+        argv = mysqld_argv()
+        if not argv:
+            print("lampp: lampp-mysqld not found (build servers/xampp/mysql)")
+            return 3
+        p = spawn("mysqld", argv)
+        for _ in range(40):
+            if console_up():
+                break
+            time.sleep(0.1)
+        if not console_up():
+            print(f"lampp: mysqld did not open {CONF_OBJ['mysql_console']}; see {log('mysqld')}")
+            return 3
+        print(f"lampp: mysqld started (pid {p.pid}, wire {CONF_OBJ['mysql_listen']}, console {CONF_OBJ['mysql_console']})")
+    else:
+        print("lampp: mysqld already running")
+
+    if not http_up():
+        argv = httpd_argv()
+        if not argv:
+            print("lampp: lampp-httpd not found (build servers/xampp/apache)")
+            return 3
+        p = spawn("httpd", argv)
+        for _ in range(40):
+            if http_up():
+                break
+            time.sleep(0.1)
+        if not http_up():
+            print(f"lampp: httpd did not answer on {CONF_OBJ['http_listen']}; see {log('httpd')}")
+            return 3
+        print(f"lampp: httpd started (pid {p.pid}, http://{CONF_OBJ['http_listen']})")
+    else:
+        print("lampp: httpd already running")
+    return rc
+
+
+def stop():
+    rc = 0
+    for service in ("httpd", "mysqld"):  # reverse start order
+        pid = read_pid(service)
+        if pid is None:
+            print(f"lampp: {service} not running")
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        for _ in range(30):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.1)
+        try:
+            os.unlink(pid_path(service))
+        except FileNotFoundError:
+            pass
+        print(f"lampp: {service} stopped (pid {pid})")
+    return rc
+
+
+def status(as_json=False):
+    mpid = read_pid("mysqld")
+    hpid = read_pid("httpd")
+    mup = console_up()
+    hup = http_up()
+    data = {
+        "mysqld": {"pid": mpid, "up": mup, "listen": CONF_OBJ["mysql_listen"],
+                   "console": CONF_OBJ["mysql_console"]},
+        "httpd": {"pid": hpid, "up": hup, "listen": CONF_OBJ["http_listen"],
+                  "docroot": CONF_OBJ["htdocs"]},
+    }
+    if as_json:
+        print(json.dumps(data, indent=2))
+        return 0 if (mup and hup) else 1
+    print(f"mysqld: {'running' if mup else 'stopped'} (pid {mpid})  wire={CONF_OBJ['mysql_listen']} console={CONF_OBJ['mysql_console']}")
+    print(f"httpd:  {'running' if hup else 'stopped'} (pid {hpid})  http://{CONF_OBJ['http_listen']}")
+    return 0 if (mup and hup) else 1
+
+
+def sql(statement, db=None):
+    host, _, port = CONF_OBJ["mysql_console"].rpartition(":")
+    s = socket.create_connection((host, int(port)), timeout=5)
+    req = {"sql": statement}
+    if db:
+        req["use"] = db
+    s.sendall((json.dumps(req) + "\n").encode())
+    buf = b""
+    while not buf.endswith(b"\n"):
+        chunk = s.recv(65536)
+        if not chunk:
+            break
+        buf += chunk
+    s.close()
+    print(buf.decode("utf-8", "replace").strip())
+    try:
+        data = json.loads(buf.decode())
+        return 0 if data.get("ok") else 1
+    except json.JSONDecodeError:
+        return 1
+
+
+def probe(path):
+    host, _, port = CONF_OBJ["http_listen"].rpartition(":")
+    if host in ("", "0.0.0.0"):
+        host = "127.0.0.1"
+    req = urllib.request.Request(f"http://{host}:{port}{path}")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            body = r.read(20000).decode("utf-8", "replace")
+            print(f"HTTP {r.status} {path}")
+            print(body)
+            return 0
+    except Exception as e:  # noqa: BLE001
+        print(f"probe failed: {e}")
+        return 1
+
+
+def reset():
+    stop()
+    import shutil
+
+    shutil.rmtree(CONF_OBJ["datadir"], ignore_errors=True)
+    print(f"lampp: wiped {CONF_OBJ['datadir']} (seed re-imports on next start)")
+    return start()
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("help", "--help", "-h"):
+        print(__doc__.strip())
+        return 0
+    cmd = args[0]
+    if cmd == "start":
+        return start()
+    if cmd == "stop":
+        return stop()
+    if cmd == "restart":
+        stop()
+        return start()
+    if cmd == "status":
+        return status("--json" in args)
+    if cmd == "sql":
+        statement = args[1] if len(args) > 1 else ""
+        db = None
+        if "--db" in args:
+            i = args.index("--db")
+            db = args[i + 1] if len(args) > i + 1 else None
+        return sql(statement, db)
+    if cmd == "probe":
+        path = args[1] if len(args) > 1 else "/"
+        return probe(path)
+    if cmd == "reset":
+        return reset()
+    print(f"lampp: unknown command {cmd!r}")
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

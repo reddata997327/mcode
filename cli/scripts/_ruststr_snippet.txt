@@ -1,0 +1,23 @@
+def rust_str(text):
+    """A Rust string literal. Format/control codepoints are escaped: rustc rejects literals that carry
+    bidi overrides, and a source file must not render differently from what it contains."""
+    import unicodedata
+
+    out = []
+    for ch in text:
+        cp = ord(ch)
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ch == "\r":
+            out.append("\\r")
+        elif cp < 0x20 or unicodedata.category(ch) in ("Cf", "Cc", "Co", "Cs", "Zl", "Zp"):
+            out.append("\\u{%x}" % cp)
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'

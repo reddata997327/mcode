@@ -1,0 +1,24 @@
+body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 0; color: #333; background: #fafafa; }
+header { background: #2d3436; color: #fff; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; }
+header h1 { margin: 0; font-size: 22px; }
+header h1 a { color: #fff; text-decoration: none; }
+header nav a { color: #fdcb6e; margin-left: 12px; }
+main { padding: 28px 40px; max-width: 1100px; }
+main.narrow { max-width: 560px; }
+h2 { color: #2d3436; }
+.grid { display: flex; flex-wrap: wrap; gap: 18px; }
+.product { background: #fff; border: 1px solid #e3e3e3; border-radius: 6px; padding: 16px 20px; width: 300px; }
+.product h3 { margin: 0 0 6px; }
+.product h3 a { color: #2a7ab0; text-decoration: none; }
+.price { font-weight: bold; color: #b8860b; }
+.buy { display: inline-block; background: #fb7e23; color: #fff; padding: 6px 14px; border-radius: 4px; text-decoration: none; }
+button { background: #fb7e23; color: #fff; border: 0; padding: 8px 22px; border-radius: 4px; font-size: 15px; }
+label { display: inline-block; width: 90px; color: #666; }
+input[type=text], input[type=password] { padding: 7px 10px; border: 1px solid #bbb; border-radius: 4px; width: 220px; }
+.err { background: #fdecea; border: 1px solid #e8a09a; color: #b3261e; padding: 10px 14px; border-radius: 4px; }
+.hint { color: #888; font-size: 13px; }
+table.data { border-collapse: collapse; background: #fff; width: 100%; }
+table.data td, table.data th { border: 1px solid #ddd; padding: 6px 12px; font-size: 14px; }
+table.data th { background: #eee; text-align: left; }
+footer { padding: 14px 40px; color: #999; font-size: 12px; }
+code { background: #eee; padding: 1px 5px; border-radius: 3px; }

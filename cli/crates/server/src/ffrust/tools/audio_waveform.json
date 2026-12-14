@@ -1,0 +1,50 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bg": {
+      "description": "Background color #rrggbb (default #0f1115).",
+      "type": "string"
+    },
+    "grid": {
+      "description": "Grid line color (default #262b33).",
+      "type": "string"
+    },
+    "height": {
+      "description": "Image height in pixels (default 320, min 64).",
+      "type": "integer"
+    },
+    "input": {
+      "description": "Path to the source audio file.",
+      "type": "string"
+    },
+    "mode": {
+      "description": "Lane layout (default stack).",
+      "enum": [
+        "stack",
+        "mix"
+      ],
+      "type": "string"
+    },
+    "output": {
+      "description": "Path for the PNG image.",
+      "type": "string"
+    },
+    "rms": {
+      "description": "RMS overlay color (default #15803d).",
+      "type": "string"
+    },
+    "wave": {
+      "description": "Peak waveform color (default #22c55e).",
+      "type": "string"
+    },
+    "width": {
+      "description": "Image width in pixels (default 1600, min 64).",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "input",
+    "output"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "service": {
+      "type": "string",
+      "description": "apache|mysql|mariadb|proftpd|ftp"
+    },
+    "lines": {
+      "type": "number",
+      "description": "1-1000 lines",
+      "default": 50
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "service"
+  ]
+}

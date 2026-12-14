@@ -1,0 +1,652 @@
+//! Writes shared CLI logs and optionally exports them to stderr or OTLP.
+
+use std::fs::{File, OpenOptions};
+use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
+use std::time::{Duration, Instant, SystemTime};
+
+use log::{Level, LevelFilter, Log, Metadata, Record};
+use mcode_api::js::decode_component;
+use mcode_util::time;
+use serde_json::{Value, json};
+
+use crate::args::LogLevel;
+
+/// The log file is compacted once it passes this size, keeping about `LOG_KEEP_BYTES`.
+pub const LOG_MAX_BYTES: u64 = 50 * 1024 * 1024;
+pub const LOG_KEEP_BYTES: u64 = 25 * 1024 * 1024;
+const LOG_TRIM_INTERVAL: Duration = Duration::from_secs(60 * 60);
+const LOG_TRIM_LOCK_STALE: Duration = Duration::from_secs(5 * 60);
+const LOG_TRIM_CHUNK: usize = 64 * 1024;
+
+const OTLP_QUEUE: usize = 4096;
+const OTLP_BATCH: usize = 1000;
+const OTLP_INTERVAL: Duration = Duration::from_secs(1);
+const OTLP_SHUTDOWN: Duration = Duration::from_secs(3);
+const OTLP_DISABLE: Duration = Duration::from_secs(60);
+
+static LOGGER: OnceLock<&'static Logger> = OnceLock::new();
+
+/// What `install` reads from the process: paths, environment, and the `--log-level` flag.
+pub struct Options {
+    pub level: LevelFilter,
+    /// The log directory; `None` when it cannot be resolved (no home directory).
+    pub dir: Option<PathBuf>,
+    pub channel: String,
+    pub print: bool,
+    pub endpoint: Option<String>,
+    pub headers: Option<String>,
+    pub resource: Value,
+}
+
+impl Options {
+    pub fn from_env(flag: Option<LogLevel>) -> Self {
+        let var = |name: &str| std::env::var(name).ok();
+        let run = run_id();
+        let channel = mcode_local::channel::Channels::from_env().channel;
+        Self {
+            level: min_level(flag, var("MCODE_LOG_LEVEL").as_deref()),
+            dir: mcode_local::paths::Paths::from_env()
+                .ok()
+                .map(|paths| paths.log),
+            print: var("MCODE_PRINT_LOGS").as_deref() == Some("1"),
+            endpoint: var("OTEL_EXPORTER_OTLP_ENDPOINT").filter(|value| !value.is_empty()),
+            headers: var("OTEL_EXPORTER_OTLP_HEADERS").filter(|value| !value.is_empty()),
+            resource: resource(
+                &crate::env::client(),
+                crate::help::VERSION,
+                &channel,
+                run,
+                |name| var(name),
+            ),
+            channel,
+        }
+    }
+}
+
+/// Installs the process logger once. Later calls do nothing.
+pub fn install(options: Options) {
+    if LOGGER.get().is_some() {
+        return;
+    }
+    let logger: &'static Logger = Box::leak(Box::new(Logger::new(options)));
+    if log::set_logger(logger).is_err() {
+        return;
+    }
+    log::set_max_level(logger.level);
+    let _ = LOGGER.set(logger);
+    if let Some(path) = logger.path.clone() {
+        let spawned = std::thread::Builder::new()
+            .name("mcode-log-trim".into())
+            .spawn(move || {
+                loop {
+                    let _ = trim(&path, LOG_MAX_BYTES, LOG_KEEP_BYTES);
+                    std::thread::sleep(LOG_TRIM_INTERVAL);
+                }
+            });
+        if let Err(error) = spawned {
+            log::warn!(
+                "failed to start the log trim thread: {error}; the log file grows untrimmed"
+            );
+        }
+    }
+    if let Some(Err(error)) = &logger.otlp {
+        log::warn!(
+            "failed to start the OTLP exporter thread: {error}; log records are not exported"
+        );
+    }
+}
+
+/// The log file, once `install` has run and the directory exists.
+pub fn file() -> Option<&'static Path> {
+    LOGGER.get().and_then(|logger| logger.path.as_deref())
+}
+
+/// Sends the queued OpenTelemetry records, waiting at most 3 s. Call it before the process exits.
+pub fn flush() {
+    if let Some(logger) = LOGGER.get() {
+        logger.export();
+    }
+}
+
+/// `--log-level` overrides `MCODE_LOG_LEVEL`. The default is info.
+pub fn min_level(flag: Option<LogLevel>, env: Option<&str>) -> LevelFilter {
+    if let Some(flag) = flag {
+        return match flag {
+            LogLevel::All | LogLevel::Trace => LevelFilter::Trace,
+            LogLevel::Debug => LevelFilter::Debug,
+            LogLevel::Info => LevelFilter::Info,
+            LogLevel::Warn | LogLevel::Warning => LevelFilter::Warn,
+            LogLevel::Error => LevelFilter::Error,
+            LogLevel::Fatal | LogLevel::None => LevelFilter::Off,
+        };
+    }
+    match env.map(str::to_ascii_uppercase).as_deref() {
+        Some("DEBUG") => LevelFilter::Debug,
+        Some("WARN") => LevelFilter::Warn,
+        Some("ERROR") => LevelFilter::Error,
+        _ => LevelFilter::Info,
+    }
+}
+
+/// Release channels share `mcode.log`; local builds log per channel.
+pub fn file_name(channel: &str) -> String {
+    if channel != "local" {
+        return "mcode.log".to_owned();
+    }
+    let safe: String = channel
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    format!("mcode-{safe}.log")
+}
+
+/// Run ID shared by every record from this process.
+pub fn run_id() -> &'static str {
+    static RUN: OnceLock<String> = OnceLock::new();
+    RUN.get_or_init(|| mcode_local::id::v4()[..8].to_owned())
+}
+
+struct Logger {
+    level: LevelFilter,
+    path: Option<PathBuf>,
+    file: Option<File>,
+    print: bool,
+    /// The exporter's queue, or why its thread did not start, which `install` logs once the logger is in place.
+    otlp: Option<io::Result<SyncSender<Message>>>,
+}
+
+impl Logger {
+    fn new(options: Options) -> Self {
+        let path = options.dir.as_ref().and_then(|dir| {
+            std::fs::create_dir_all(dir)
+                .ok()
+                .map(|()| dir.join(file_name(&options.channel)))
+        });
+        let file = path
+            .as_ref()
+            .and_then(|path| OpenOptions::new().create(true).append(true).open(path).ok());
+        let otlp = options
+            .endpoint
+            .and_then(|endpoint| mcode_api::js::parse_url(&format!("{endpoint}/v1/logs")).ok())
+            .map(|url| {
+                Otlp {
+                    url,
+                    headers: parse_headers(options.headers.as_deref()),
+                    resource: options.resource,
+                }
+                .start()
+            });
+        Self {
+            level: options.level,
+            path: file.as_ref().and(path),
+            file,
+            print: options.print,
+            otlp,
+        }
+    }
+
+    fn export(&self) {
+        let Some(Ok(otlp)) = &self.otlp else { return };
+        let (done, wait) = std::sync::mpsc::sync_channel(1);
+        if otlp.send(Message::Flush(done)).is_ok() {
+            let _ = wait.recv_timeout(OTLP_SHUTDOWN);
+        }
+    }
+}
+
+impl Log for Logger {
+    fn enabled(&self, metadata: &Metadata) -> bool {
+        // Other crates' debug and trace records (HTTP connections, TLS) would drown the client's own.
+        metadata.level() <= self.level
+            && (metadata.level() <= Level::Info || metadata.target().starts_with("mcode"))
+    }
+
+    fn log(&self, record: &Record) {
+        if !self.enabled(record.metadata()) {
+            return;
+        }
+        let fields = fields(record);
+        let message = record.args().to_string();
+        let now = SystemTime::now();
+        let line = format!(
+            "{}\n",
+            format_line(now, record.level(), run_id(), &message, &fields)
+        );
+        // One append per record: lines of concurrent processes do not interleave, and no lock is held, so
+        // a panic hook can log too.
+        if let Some(mut file) = self.file.as_ref() {
+            let _ = file.write_all(line.as_bytes());
+        }
+        if self.print {
+            let _ = io::stderr().write_all(line.as_bytes());
+        }
+        if let Some(Ok(otlp)) = &self.otlp {
+            // A full queue drops the record rather than block the caller.
+            let _ = otlp.try_send(Message::Record(log_record(
+                now,
+                record.level(),
+                &message,
+                &fields,
+            )));
+        }
+    }
+
+    fn flush(&self) {}
+}
+
+fn fields(record: &Record) -> Vec<(String, Field)> {
+    struct Collect(Vec<(String, Field)>);
+    impl<'kvs> log::kv::VisitSource<'kvs> for Collect {
+        fn visit_pair(
+            &mut self,
+            key: log::kv::Key<'kvs>,
+            value: log::kv::Value<'kvs>,
+        ) -> Result<(), log::kv::Error> {
+            let field = if let Some(value) = value.to_bool() {
+                Field::Bool(value)
+            } else if let Some(value) = value.to_i64() {
+                Field::Int(value)
+            } else if let Some(value) = value.to_f64() {
+                Field::Float(value)
+            } else {
+                Field::Text(value.to_string())
+            };
+            self.0.push((key.to_string(), field));
+            Ok(())
+        }
+    }
+    let mut collect = Collect(Vec::new());
+    let _ = record.key_values().visit(&mut collect);
+    collect.0.push(("role".into(), Field::Text("cli".into())));
+    collect.0
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Field {
+    Text(String),
+    Int(i64),
+    Float(f64),
+    Bool(bool),
+}
+
+impl Field {
+    fn text(&self) -> String {
+        match self {
+            Field::Text(text) => text.clone(),
+            Field::Int(value) => value.to_string(),
+            Field::Float(value) => value.to_string(),
+            Field::Bool(value) => value.to_string(),
+        }
+    }
+
+    fn otlp(&self) -> Value {
+        match self {
+            Field::Text(text) => json!({ "stringValue": text }),
+            Field::Int(value) => json!({ "intValue": value }),
+            Field::Float(value) => json!({ "doubleValue": value }),
+            Field::Bool(value) => json!({ "boolValue": value }),
+        }
+    }
+}
+
+/// Fields use bare values or JSON strings in the shared log format.
+pub fn format_line(
+    now: SystemTime,
+    level: Level,
+    run: &str,
+    message: &str,
+    fields: &[(String, Field)],
+) -> String {
+    let timestamp = time::iso(time::millis(now)).unwrap_or_default();
+    [
+        ("timestamp".to_owned(), timestamp),
+        ("level".to_owned(), level.as_str().to_owned()),
+        ("run".to_owned(), run.to_owned()),
+        ("message".to_owned(), message.to_owned()),
+    ]
+    .into_iter()
+    .chain(
+        fields
+            .iter()
+            .map(|(key, value)| (key.clone(), value.text())),
+    )
+    .map(|(key, value)| format!("{key}={}", quote(&value)))
+    .collect::<Vec<_>>()
+    .join(" ")
+}
+
+/// Bare when the value matches `^[^\s="\\]+$`, else `JSON.stringify(value)`.
+fn quote(value: &str) -> String {
+    let bare = !value.is_empty()
+        && !value
+            .chars()
+            .any(|c| c.is_whitespace() || matches!(c, '=' | '"' | '\\'));
+    if bare {
+        return value.to_owned();
+    }
+    Value::from(value).to_string()
+}
+
+/// Compact in place: other processes may still be appending through open handles. Start the retained tail on a line
+/// boundary.
+pub fn trim(target: &Path, max: u64, keep: u64) -> io::Result<()> {
+    if std::fs::metadata(target)?.len() <= max {
+        return Ok(());
+    }
+    let lock = PathBuf::from(format!("{}.trim", target.display()));
+    match std::fs::create_dir(&lock) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+            let stale = std::fs::metadata(&lock)
+                .and_then(|meta| meta.modified())
+                .ok()
+                .and_then(|modified| modified.elapsed().ok())
+                .is_some_and(|age| age >= LOG_TRIM_LOCK_STALE);
+            if stale {
+                let _ = std::fs::remove_dir_all(&lock);
+            }
+            return Ok(());
+        }
+        Err(error) => return Err(error),
+    }
+    let result = compact(target, max, keep);
+    let _ = std::fs::remove_dir_all(&lock);
+    result
+}
+
+fn compact(target: &Path, max: u64, keep: u64) -> io::Result<()> {
+    let size = std::fs::metadata(target)?.len();
+    if size <= max {
+        return Ok(());
+    }
+    let mut reader = File::open(target)?;
+    let start = line_start(&mut reader, size.saturating_sub(keep))?;
+    let mut writer = OpenOptions::new().write(true).open(target)?;
+    reader.seek(SeekFrom::Start(start))?;
+    // Reads run to the current end, so lines appended since the size was taken survive; the write
+    // position always trails the read position.
+    let mut chunk = vec![0u8; LOG_TRIM_CHUNK];
+    let mut written = 0u64;
+    loop {
+        let read = reader.read(&mut chunk)?;
+        if read == 0 {
+            break;
+        }
+        writer.write_all(&chunk[..read])?;
+        written += read as u64;
+    }
+    writer.set_len(written)
+}
+
+/// The first byte after the first newline at or after `from`, or the end when the tail has none.
+fn line_start(file: &mut File, from: u64) -> io::Result<u64> {
+    let mut cursor = from;
+    let mut chunk = vec![0u8; LOG_TRIM_CHUNK];
+    file.seek(SeekFrom::Start(cursor))?;
+    loop {
+        let read = file.read(&mut chunk)?;
+        if read == 0 {
+            return Ok(cursor);
+        }
+        if let Some(newline) = chunk[..read].iter().position(|byte| *byte == b'\n') {
+            return Ok(cursor + newline as u64 + 1);
+        }
+        cursor += read as u64;
+    }
+}
+
+/// Split each OTLP header at its first `=` so values can contain equals signs.
+pub fn parse_headers(value: Option<&str>) -> Vec<(String, String)> {
+    value
+        .into_iter()
+        .flat_map(|value| value.split(','))
+        .map(|entry| match entry.split_once('=') {
+            Some((key, value)) => (key.to_owned(), value.to_owned()),
+            None => (entry.to_owned(), String::new()),
+        })
+        .collect()
+}
+
+/// OTLP resource attributes for this process.
+pub fn resource(
+    client: &str,
+    version: &str,
+    channel: &str,
+    run: &str,
+    var: impl Fn(&str) -> Option<String>,
+) -> Value {
+    let env = var("OTEL_RESOURCE_ATTRIBUTES").filter(|value| !value.is_empty());
+    let decoded = env
+        .as_deref()
+        .and_then(decode_attributes)
+        .unwrap_or_default();
+    // Effect reads the variable again, without percent decoding, and lets it win.
+    let raw: Vec<(String, String)> = env
+        .as_deref()
+        .into_iter()
+        .flat_map(|value| value.split(','))
+        .filter_map(|entry| entry.split_once('='))
+        .map(|(key, value)| (key.to_owned(), value.to_owned()))
+        .collect();
+    let mut attributes: Vec<(String, String)> = Vec::new();
+    let mut set = |key: &str, value: &str| match attributes.iter_mut().find(|(k, _)| k == key) {
+        Some(entry) => entry.1 = value.to_owned(),
+        None => attributes.push((key.to_owned(), value.to_owned())),
+    };
+    for (key, value) in &decoded {
+        set(key, value);
+    }
+    set("deployment.environment.name", channel);
+    set("mcode.client", client);
+    set("mcode.run", run);
+    set("service.instance.id", run);
+    for (key, value) in &raw {
+        set(key, value);
+    }
+    let lookup = |key: &str| {
+        attributes
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, value)| value.clone())
+    };
+    let service_name = var("OTEL_SERVICE_NAME")
+        .or_else(|| lookup("service.name"))
+        .unwrap_or_else(|| "mcode".to_owned());
+    let service_version = var("OTEL_SERVICE_VERSION")
+        .or_else(|| lookup("service.version"))
+        .unwrap_or_else(|| version.to_owned());
+    let mut list: Vec<Value> = attributes
+        .iter()
+        .filter(|(key, _)| key != "service.name" && key != "service.version")
+        .map(|(key, value)| json!({ "key": key, "value": { "stringValue": value } }))
+        .collect();
+    list.push(json!({ "key": "service.name", "value": { "stringValue": service_name } }));
+    if !service_version.is_empty() {
+        list.push(json!({ "key": "service.version", "value": { "stringValue": service_version } }));
+    }
+    json!({ "attributes": list, "droppedAttributesCount": 0 })
+}
+
+/// `decodeURIComponent` of each `k=v` entry; any bad entry drops the whole list, as the TS `catch` does.
+fn decode_attributes(value: &str) -> Option<Vec<(String, String)>> {
+    value
+        .split(',')
+        .map(|entry| {
+            let index = entry.find('=').filter(|index| *index >= 1)?;
+            Some((
+                decode_component(&entry[..index])?,
+                decode_component(&entry[index + 1..])?,
+            ))
+        })
+        .collect()
+}
+
+/// One OTLP/JSON log record (Effect's `OtlpLogger.makeLogRecord`). With fields the body is
+/// `[message, fields]`, as Effect logs `logInfo(message, fields)`.
+pub fn log_record(
+    now: SystemTime,
+    level: Level,
+    message: &str,
+    fields: &[(String, Field)],
+) -> Value {
+    let nanos = now
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos())
+        .to_string();
+    let (severity, text) = match level {
+        Level::Trace => (1, "Trace"),
+        Level::Debug => (5, "Debug"),
+        Level::Info => (9, "Info"),
+        Level::Warn => (13, "Warn"),
+        Level::Error => (17, "Error"),
+    };
+    // The annotation goes with the attributes; the record's own fields go in the body.
+    let (annotations, own): (Vec<_>, Vec<_>) = fields.iter().partition(|(key, _)| key == "role");
+    let attributes: Vec<Value> = annotations
+        .iter()
+        .map(|(key, value)| json!({ "key": key, "value": value.otlp() }))
+        .collect();
+    let body = if own.is_empty() {
+        json!({ "stringValue": message })
+    } else {
+        let object: serde_json::Map<String, Value> = own
+            .iter()
+            .map(|(key, value)| {
+                let value = match value {
+                    Field::Text(text) => Value::from(text.as_str()),
+                    Field::Int(value) => Value::from(*value),
+                    Field::Float(value) => Value::from(*value),
+                    Field::Bool(value) => Value::from(*value),
+                };
+                (key.clone(), value)
+            })
+            .collect();
+        json!({ "arrayValue": { "values": [
+            { "stringValue": message },
+            { "stringValue": Value::Object(object).to_string() },
+        ] } })
+    };
+    json!({
+        "severityNumber": severity,
+        "severityText": text,
+        "timeUnixNano": nanos,
+        "observedTimeUnixNano": nanos,
+        "attributes": attributes,
+        "body": body,
+        "droppedAttributesCount": 0,
+    })
+}
+
+/// The OTLP/JSON request body for a batch of records.
+pub fn logs_body(resource: &Value, records: Vec<Value>) -> Value {
+    let name = resource["attributes"]
+        .as_array()
+        .and_then(|list| {
+            list.iter()
+                .find(|entry| entry["key"] == "service.name")
+                .and_then(|entry| entry["value"]["stringValue"].as_str())
+        })
+        .unwrap_or("mcode")
+        .to_owned();
+    json!({ "resourceLogs": [{
+        "resource": resource,
+        "scopeLogs": [{ "scope": { "name": name }, "logRecords": records }],
+    }] })
+}
+
+enum Message {
+    Record(Value),
+    Flush(SyncSender<()>),
+}
+
+struct Otlp {
+    url: url::Url,
+    headers: Vec<(String, String)>,
+    resource: Value,
+}
+
+impl Otlp {
+    /// Starts the exporter thread. It posts a batch every second or at 1000 records. After a failed post it
+    /// drops records for 60 s, as Effect's exporter does. The queue is bounded; a full queue drops records.
+    fn start(self) -> io::Result<SyncSender<Message>> {
+        let (sender, receiver) = std::sync::mpsc::sync_channel(OTLP_QUEUE);
+        std::thread::Builder::new()
+            .name("mcode-otlp".into())
+            .spawn(move || self.run(receiver))?;
+        Ok(sender)
+    }
+
+    fn run(self, receiver: Receiver<Message>) {
+        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return;
+        };
+        // Its own client: a connection pooled on this runtime only makes progress inside `block_on`.
+        let Ok(client) = mcode_api::transport::client_builder().build() else {
+            return;
+        };
+        let mut buffer: Vec<Value> = Vec::new();
+        let mut disabled_until: Option<Instant> = None;
+        let mut next = Instant::now() + OTLP_INTERVAL;
+        loop {
+            let message = receiver.recv_timeout(next.saturating_duration_since(Instant::now()));
+            let flush = match message {
+                Ok(Message::Record(record)) => {
+                    if disabled_until.is_none_or(|until| Instant::now() >= until) {
+                        disabled_until = None;
+                        buffer.push(record);
+                    }
+                    if buffer.len() < OTLP_BATCH {
+                        continue;
+                    }
+                    None
+                }
+                Ok(Message::Flush(done)) => Some(done),
+                Err(RecvTimeoutError::Timeout) => {
+                    next = Instant::now() + OTLP_INTERVAL;
+                    None
+                }
+                Err(RecvTimeoutError::Disconnected) => return,
+            };
+            if !buffer.is_empty() {
+                let body = logs_body(&self.resource, std::mem::take(&mut buffer));
+                let posted = runtime.block_on(self.post(&client, body));
+                if !posted {
+                    disabled_until = Some(Instant::now() + OTLP_DISABLE);
+                }
+            }
+            if let Some(done) = flush {
+                let _ = done.send(());
+            }
+        }
+    }
+
+    async fn post(&self, client: &reqwest::Client, body: Value) -> bool {
+        let mut request = client
+            .post(self.url.clone())
+            .header("content-type", "application/json")
+            .header(
+                "user-agent",
+                format!("mcode/{}", crate::help::VERSION),
+            )
+            .timeout(OTLP_SHUTDOWN)
+            .body(body.to_string());
+        for (key, value) in &self.headers {
+            request = request.header(key.as_str(), value.as_str());
+        }
+        mcode_api::transport::fetch(request)
+            .await
+            .is_ok_and(|response| response.status().is_success())
+    }
+}

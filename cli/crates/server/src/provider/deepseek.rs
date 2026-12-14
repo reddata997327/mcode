@@ -1,0 +1,90 @@
+//! DeepSeek — endpoint, key variables and the model catalog.
+//!
+//! Full details: `provider/deepseek.md` (endpoint, requirements, every model).
+
+use crate::provider::{model, Kind, Model, Spec};
+
+pub const SPEC: Spec = Spec {
+    id: "deepseek",
+    name: "DeepSeek",
+    kind: Kind::OpenAi,
+    base: "https://api.deepseek.com/v1",
+    env: &["DEEPSEEK_API_KEY"],
+    models_path: Some("/models"),
+    models: MODELS,
+};
+
+pub const MODELS: &[Model] = &[
+    model!(
+        "deepseek-flash",
+        "DeepSeek V4.1 Flash 1017",
+        1048576.0,
+        393216.0,
+        &["text", "image"],
+        true,
+        true,
+        Some(0.15),
+        Some(0.6),
+        "2026-10-17",
+    ),
+    model!(
+        "deepseek-v4-flash",
+        "DeepSeek V4 Flash",
+        1048576.0,
+        393216.0,
+        &["text", "image"],
+        true,
+        true,
+        Some(0.15),
+        Some(0.6),
+        "2026-10-17",
+    ),
+    model!(
+        "deepseek-v4-pro",
+        "DeepSeek V4 Pro",
+        1048576.0,
+        393216.0,
+        &["text"],
+        true,
+        true,
+        Some(0.66),
+        Some(1.98),
+        "2026-08-13",
+    ),
+    model!(
+        "deepseek-v4-flash-vision-exp",
+        "DeepSeek V4 Flash Vision Exp",
+        1048576.0,
+        393216.0,
+        &["text", "image"],
+        true,
+        true,
+        Some(0.15),
+        Some(0.6),
+        "2026-10-17",
+    ),
+    model!(
+        "deepseek-chat",
+        "deepseek-chat",
+        131072.0,
+        8192.0,
+        &["text"],
+        true,
+        false,
+        None,
+        None,
+        "",
+    ),
+    model!(
+        "deepseek-reasoner",
+        "deepseek-reasoner",
+        131072.0,
+        8192.0,
+        &["text"],
+        true,
+        false,
+        None,
+        None,
+        "",
+    ),
+];

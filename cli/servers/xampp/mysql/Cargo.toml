@@ -1,0 +1,16 @@
+[package]
+name = "lampp-mysqld"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "MariaDB-style server for the XAMPP lab stack: real MySQL wire protocol on 3306, JSON SQL console on 33061, file-backed SQL engine. Pure Rust, zero dependencies."
+
+# standalone build (like azfront/objstore): not a member of the mcode workspace
+[workspace]
+
+[[bin]]
+name = "lampp-mysqld"
+path = "main.rs"
+
+[dependencies]

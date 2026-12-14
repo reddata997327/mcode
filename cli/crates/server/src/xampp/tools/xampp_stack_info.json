@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "stack": {
+      "type": "string",
+      "description": "stack product, e.g. xamppunixinstaller85stack"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "stack"
+  ]
+}

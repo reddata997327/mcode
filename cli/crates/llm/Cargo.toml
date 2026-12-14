@@ -1,0 +1,12 @@
+[package]
+name = "llm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "A pure-Rust llama.cpp: GGUF parser, ggml quants and tensor ops, LLaMA forward pass, BPE tokenizer and sampler. No dependencies."
+
+[[bin]]
+name = "llm"
+path = "src/main.rs"
+
+[dependencies]

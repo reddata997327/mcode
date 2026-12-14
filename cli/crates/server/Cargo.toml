@@ -1,0 +1,38 @@
+[package]
+name = "mcode-server"
+description = "The mcode server: std-only HTTP + SSE implementation of the mcode API surface."
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "mcode-server"
+path = "src/main.rs"
+
+[[bin]]
+name = "mcode-root"
+path = "src/root_helper.rs"
+# setuid-root helper for the `root` tool; installed by scripts/grant-root-access.sh
+
+[lib]
+name = "mcode_server"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+# the compiled skill registry: `skill_run` runs any skill op in-process
+skill = { path = "../skill" }
+rusqlite = { version = "0.40", features = ["bundled"] }
+serde_json = "1"
+# The pooled outbound HTTP client (fetch.rs). Kept in the workspace's single dependency set: the same reqwest/rustls
+# the API client uses, so the whole tree links one TLS stack.
+reqwest.workspace = true
+rustls.workspace = true
+rustls-platform-verifier.workspace = true
+tokio.workspace = true
+# kernel-level access (crates/server/src/kernel.rs): syscalls are made in-process, because file
+# capabilities are dropped across exec and `bash` could not make them.
+libc.workspace = true

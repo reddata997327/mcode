@@ -1,0 +1,77 @@
+[
+  {
+    "name": "hyprctl",
+    "kind": "cli",
+    "description": "Desktop control on this Kali laptop (windows, workspaces, monitors).",
+    "command": "hyprctl {input}",
+    "enabled": true,
+    "params": [
+      {
+        "name": "input",
+        "type": "string",
+        "required": false,
+        "description": "hyprctl subcommand."
+      }
+    ]
+  },
+  {
+    "name": "jq",
+    "kind": "cli",
+    "description": "Query JSON: pass a filter and the JSON text, or a file path.",
+    "command": "jq {input}",
+    "enabled": true,
+    "params": [
+      {
+        "name": "input",
+        "type": "string",
+        "required": true,
+        "description": "jq filter and optional input."
+      }
+    ]
+  },
+  {
+    "name": "nmap",
+    "kind": "cli",
+    "description": "Port and service scan. Argument: the nmap arguments and target.",
+    "command": "nmap {input}",
+    "enabled": true,
+    "params": [
+      {
+        "name": "input",
+        "type": "string",
+        "required": true,
+        "description": "Flags and target, e.g. -sV 10.0.0.1"
+      }
+    ]
+  },
+  {
+    "name": "sqlmap",
+    "kind": "cli",
+    "description": "Automated SQL injection against a URL or captured request.",
+    "command": "sqlmap {input}",
+    "enabled": true,
+    "params": [
+      {
+        "name": "input",
+        "type": "string",
+        "required": true,
+        "description": "sqlmap flags and target URL."
+      }
+    ]
+  },
+  {
+    "name": "whois",
+    "kind": "cli",
+    "description": "Registration data for a domain or IP. Argument: the domain.",
+    "command": "whois {input}",
+    "enabled": true,
+    "params": [
+      {
+        "name": "input",
+        "type": "string",
+        "required": true,
+        "description": "Domain or IP to look up."
+      }
+    ]
+  }
+]

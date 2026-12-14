@@ -1,0 +1,90 @@
+//! Groq — endpoint, key variables and the model catalog.
+//!
+//! Full details: `provider/groq.md` (endpoint, requirements, every model).
+
+use crate::provider::{model, Kind, Model, Spec};
+
+pub const SPEC: Spec = Spec {
+    id: "groq",
+    name: "Groq",
+    kind: Kind::OpenAi,
+    base: "https://api.groq.com/openai/v1",
+    env: &["GROQ_API_KEY"],
+    models_path: Some("/models"),
+    models: MODELS,
+};
+
+pub const MODELS: &[Model] = &[
+    model!(
+        "allam-2-7b",
+        "ALLaM-2-7b",
+        4096.0,
+        4096.0,
+        &["text"],
+        false,
+        false,
+        Some(0.0),
+        Some(0.0),
+        "2025-01-23",
+    ),
+    model!(
+        "llama-3.1-8b-instant",
+        "Llama 3.1 8B",
+        131072.0,
+        131072.0,
+        &["text"],
+        true,
+        false,
+        Some(0.05),
+        Some(0.08),
+        "2024-07-23",
+    ),
+    model!(
+        "llama-3.3-70b-versatile",
+        "Llama 3.3 70B",
+        131072.0,
+        32768.0,
+        &["text"],
+        true,
+        false,
+        Some(0.59),
+        Some(0.79),
+        "2024-12-06",
+    ),
+    model!(
+        "openai/gpt-oss-20b",
+        "GPT OSS 20B",
+        131072.0,
+        65536.0,
+        &["text"],
+        true,
+        true,
+        Some(0.17),
+        Some(0.36),
+        "2025-08-05",
+    ),
+    model!(
+        "openai/gpt-oss-120b",
+        "GPT OSS 120B",
+        131072.0,
+        65536.0,
+        &["text"],
+        true,
+        true,
+        Some(0.33),
+        Some(0.71),
+        "2025-08-05",
+    ),
+    model!(
+        "qwen/qwen3.8-27b",
+        "Qwen3.8 27B",
+        131072.0,
+        16384.0,
+        &["text", "image"],
+        true,
+        true,
+        Some(0.8),
+        Some(4.0),
+        "2026-08-14",
+    ),
+];

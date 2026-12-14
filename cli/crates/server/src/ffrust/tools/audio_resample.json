@@ -1,0 +1,50 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bit_depth": {
+      "description": "WAV sample format (default 16).",
+      "enum": [
+        "16",
+        "24",
+        "32",
+        "f32"
+      ],
+      "type": "string"
+    },
+    "format": {
+      "description": "Output format (default wav).",
+      "enum": [
+        "wav",
+        "s16le",
+        "f32le"
+      ],
+      "type": "string"
+    },
+    "input": {
+      "description": "Path to the source audio file.",
+      "type": "string"
+    },
+    "output": {
+      "description": "Path for the resampled output file.",
+      "type": "string"
+    },
+    "quality": {
+      "description": "Resampler quality (default best).",
+      "enum": [
+        "fast",
+        "best"
+      ],
+      "type": "string"
+    },
+    "sample_rate": {
+      "description": "Target sample rate in Hz (required, e.g. 16000).",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "input",
+    "output",
+    "sample_rate"
+  ],
+  "type": "object"
+}

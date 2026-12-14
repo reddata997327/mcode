@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Welcome to XAMPP for Linux 8.2.12 (lampp lab)</title>
+  <style>
+    body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 0; background: #fff; color: #333; }
+    header { background: #fb7e23; color: #fff; padding: 28px 48px; }
+    header h1 { margin: 0; font-weight: 300; font-size: 42px; letter-spacing: -1px; }
+    header p { margin: 6px 0 0; opacity: .9; }
+    .row { display: flex; gap: 24px; padding: 32px 48px; flex-wrap: wrap; }
+    .card { border: 1px solid #e0e0e0; border-radius: 6px; padding: 20px 24px; flex: 1 1 260px; }
+    .card h2 { margin: 0 0 8px; font-size: 18px; color: #fb7e23; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.9; }
+    .card a { color: #2a7ab0; text-decoration: none; }
+    .card a:hover { text-decoration: underline; }
+    footer { padding: 18px 48px; border-top: 1px solid #eee; color: #888; font-size: 13px; }
+    .labnote { background: #fff7ed; border: 1px solid #fb7e23; border-radius: 6px;
+               margin: 0 48px 24px; padding: 14px 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>XAMPP <small>Apache + MariaDB + PHP</small></h1>
+    <p>lampp lab build 8.2.12 &mdash; the stack is running. You have successfully installed XAMPP on this system.</p>
+  </header>
+
+  <div class="labnote">
+    <strong>Pentest lab:</strong> this XAMPP instance is a local target for the mcode
+    range. Everything here is owned by the lab: the shop app under
+    <a href="/shop/">/shop/</a> ships the classic 2020-era flaws on purpose
+    (string-built SQL, md5 passwords, weak sessions), and the database accepts
+    <em>any</em> credentials on 127.0.0.1:3306. Point the agent at it with
+    <code>sec_http</code>, <code>sec_db</code> or <code>sec_xampp</code>.
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h2>Apache</h2>
+      <ul>
+        <li><a href="/dashboard/status.html">Service status</a></li>
+        <li><a href="/phpinfo.php">phpinfo()</a></li>
+        <li>Log: ~/.local/state/mcode/xampp/access.log</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>MariaDB</h2>
+      <ul>
+        <li><a href="/phpmyadmin">phpMyAdmin (lab edition)</a></li>
+        <li>Wire protocol: 127.0.0.1:3306 (any user/pass)</li>
+        <li>Seed: jazzcash_db &mdash; product, transaction, users</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Target app</h2>
+      <ul>
+        <li><a href="/shop/">jazzcash shop demo</a></li>
+        <li>login: shopadmin / 123456</li>
+        <li><a href="/api/products.php">JSON API: /api/products.php</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    lampp lab &mdash; pure-Rust XAMPP replica of the mcode servers/ folder.
+    Not for production use; binds loopback only.
+  </footer>
+</body>
+</html>

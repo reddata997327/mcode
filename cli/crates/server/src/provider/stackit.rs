@@ -1,0 +1,90 @@
+//! STACKIT AI Model Serving — endpoint, key variables and the model catalog.
+//!
+//! Full details: `provider/stackit.md` (endpoint, requirements, every model).
+
+use crate::provider::{model, Kind, Model, Spec};
+
+pub const SPEC: Spec = Spec {
+    id: "stackit",
+    name: "STACKIT AI Model Serving",
+    kind: Kind::OpenAi,
+    base: "https://api.openai-compat.model-serving.eu01.onstackit.cloud/v1",
+    env: &["STACKIT_API_KEY"],
+    models_path: Some("/models"),
+    models: MODELS,
+};
+
+pub const MODELS: &[Model] = &[
+    model!(
+        "openai/gpt-oss-20b",
+        "GPT OSS 20B",
+        131072.0,
+        8192.0,
+        &["text"],
+        true,
+        true,
+        Some(0.18),
+        Some(0.29),
+        "2025-08-05",
+    ),
+    model!(
+        "openai/gpt-oss-120b",
+        "GPT OSS 120B",
+        131000.0,
+        8192.0,
+        &["text"],
+        true,
+        true,
+        Some(0.53),
+        Some(0.76),
+        "2025-08-05",
+    ),
+    model!(
+        "cortecs/Llama-3.3-70B-Instruct-FP8-Dynamic",
+        "Llama 3.3 70B",
+        128000.0,
+        128000.0,
+        &["text"],
+        true,
+        false,
+        Some(0.53),
+        Some(0.76),
+        "2024-12-06",
+    ),
+    model!(
+        "intfloat/e5-mistral-7b-instruct",
+        "E5 Mistral 7B",
+        4096.0,
+        4096.0,
+        &["text"],
+        false,
+        false,
+        Some(0.02243),
+        Some(0.0),
+        "2023-12-11",
+    ),
+    model!(
+        "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8",
+        "Qwen3-VL 235B",
+        218000.0,
+        16384.0,
+        &["text", "image"],
+        true,
+        false,
+        Some(1.76),
+        Some(2.05),
+        "2025-09-23",
+    ),
+    model!(
+        "Qwen/Qwen3.6-27B",
+        "Qwen3.6 27B",
+        262144.0,
+        16384.0,
+        &["text"],
+        true,
+        false,
+        Some(0.53),
+        Some(0.76),
+        "2026-04-22",
+    ),
+];

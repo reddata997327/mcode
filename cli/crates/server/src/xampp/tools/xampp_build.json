@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "stack": {
+      "type": "string",
+      "description": "stack product",
+      "default": "xamppunixinstaller85stack"
+    },
+    "simulate": {
+      "type": "boolean",
+      "description": "dry-run flag",
+      "default": true
+    },
+    "build_type": {
+      "type": "string",
+      "description": "fromTarball|fromSource|fromSourceComplete|continueAt",
+      "default": "fromTarball"
+    },
+    "output_dir": {
+      "type": "string",
+      "description": "override the output directory (BITNAMI_OUTPUT_DIR)"
+    }
+  },
+  "additionalProperties": false
+}

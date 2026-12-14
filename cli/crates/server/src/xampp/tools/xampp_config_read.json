@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "relative path, e.g. etc/httpd.conf"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "path"
+  ]
+}

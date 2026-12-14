@@ -1,0 +1,20 @@
+[package]
+name = "mcode-casino"
+description = "Parallel casino strike: discover card, frame capture, proto sniff and schema, signing, auth, five lanes (inject/mem/forge/replay/rng), the verify gate and the rollback watch."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+ring.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

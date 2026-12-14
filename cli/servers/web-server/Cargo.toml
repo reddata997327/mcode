@@ -1,0 +1,16 @@
+[package]
+name = "azfront"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Azure Front Door-style edge proxy for the local pkr-stack replica: host routing, forwarded-header injection, WebSocket passthrough. Pure Rust, zero dependencies."
+
+[[bin]]
+name = "azfront"
+path = "main.rs"
+
+[dependencies]
+
+# standalone build: not a member of the mcode workspace
+[workspace]

@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "input": {
+      "description": "Path to the audio file to scan.",
+      "type": "string"
+    },
+    "min_silence_ms": {
+      "description": "Minimum silence duration in ms (default 300).",
+      "type": "number"
+    },
+    "threshold_db": {
+      "description": "RMS threshold in dBFS (default -35).",
+      "type": "number"
+    }
+  },
+  "required": [
+    "input"
+  ],
+  "type": "object"
+}

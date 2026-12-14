@@ -1,0 +1,102 @@
+//! StepFun — endpoint, key variables and the model catalog.
+//!
+//! Full details: `provider/stepfun.md` (endpoint, requirements, every model).
+
+use crate::provider::{model, Kind, Model, Spec};
+
+pub const SPEC: Spec = Spec {
+    id: "stepfun",
+    name: "StepFun",
+    kind: Kind::OpenAi,
+    base: "https://api.stepfun.com/v1",
+    env: &["STEPFUN_API_KEY"],
+    models_path: Some("/models"),
+    models: MODELS,
+};
+
+pub const MODELS: &[Model] = &[
+    model!(
+        "step-3.7-flash",
+        "Step 3.7 Flash",
+        256000.0,
+        256000.0,
+        &["text", "image", "video"],
+        true,
+        true,
+        Some(0.20175),
+        Some(1.21052),
+        "2026-05-29",
+    ),
+    model!(
+        "step-5-preview",
+        "Step 5 Preview",
+        1000000.0,
+        65536.0,
+        &["text", "image", "video"],
+        true,
+        true,
+        Some(1.04613),
+        Some(2.98895),
+        "2026-09-16",
+    ),
+    model!(
+        "step-3.5-flash",
+        "Step 3.5 Flash",
+        256000.0,
+        256000.0,
+        &["text"],
+        true,
+        true,
+        Some(0.10461),
+        Some(0.31384),
+        "2026-01-29",
+    ),
+    model!(
+        "step-1o-turbo-vision",
+        "Step-1o Turbo Vision",
+        32768.0,
+        32768.0,
+        &["text", "image", "video"],
+        true,
+        false,
+        Some(0.37429),
+        Some(1.1977),
+        "2025-01-21",
+    ),
+    model!(
+        "step-3.5-flash-2603",
+        "Step 3.5 Flash 2603",
+        256000.0,
+        256000.0,
+        &["text"],
+        true,
+        true,
+        Some(0.10461),
+        Some(0.31384),
+        "2026-04-02",
+    ),
+    model!(
+        "step-5",
+        "Step 5",
+        1000000.0,
+        65536.0,
+        &["text", "image", "video"],
+        true,
+        true,
+        Some(1.05043),
+        Some(3.00124),
+        "2026-12-01",
+    ),
+    model!(
+        "step-2-16k",
+        "step-2-16k",
+        131072.0,
+        8192.0,
+        &["text"],
+        true,
+        false,
+        None,
+        None,
+        ""
+    ),
+];

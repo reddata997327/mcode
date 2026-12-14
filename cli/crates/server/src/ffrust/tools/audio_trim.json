@@ -1,0 +1,45 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bit_depth": {
+      "description": "WAV sample format (default 16).",
+      "enum": [
+        "16",
+        "24",
+        "32",
+        "f32"
+      ],
+      "type": "string"
+    },
+    "end_s": {
+      "description": "Range end in seconds (default: end of file).",
+      "type": "number"
+    },
+    "format": {
+      "description": "Output format (default wav).",
+      "enum": [
+        "wav",
+        "s16le",
+        "f32le"
+      ],
+      "type": "string"
+    },
+    "input": {
+      "description": "Path to the source audio file.",
+      "type": "string"
+    },
+    "output": {
+      "description": "Path for the extracted output file.",
+      "type": "string"
+    },
+    "start_s": {
+      "description": "Range start in seconds (default 0).",
+      "type": "number"
+    }
+  },
+  "required": [
+    "input",
+    "output"
+  ],
+  "type": "object"
+}

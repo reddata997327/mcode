@@ -12,3 +12,6 @@ __pycache__/
 # perf/ pins strobe (bun add -d @hona/strobe); its packages are not checked in.
 perf/node_modules/
 push_main.log
+
+# nested pure-Rust CLI/TUI workspace
+cli/target/

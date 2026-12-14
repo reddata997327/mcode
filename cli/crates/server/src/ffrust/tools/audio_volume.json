@@ -1,0 +1,45 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bit_depth": {
+      "description": "WAV sample format (default 16).",
+      "enum": [
+        "16",
+        "24",
+        "32",
+        "f32"
+      ],
+      "type": "string"
+    },
+    "format": {
+      "description": "Output format (default wav).",
+      "enum": [
+        "wav",
+        "s16le",
+        "f32le"
+      ],
+      "type": "string"
+    },
+    "gain_db": {
+      "description": "Gain in decibels, e.g. -6 or 3.5 (default 0).",
+      "type": "number"
+    },
+    "input": {
+      "description": "Path to the source audio file.",
+      "type": "string"
+    },
+    "normalize_to_dbfs": {
+      "description": "Peak-normalize to this dBFS level, e.g. -1.5. Combined multiplicatively with gain_db.",
+      "type": "number"
+    },
+    "output": {
+      "description": "Path for the output file.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "input",
+    "output"
+  ],
+  "type": "object"
+}

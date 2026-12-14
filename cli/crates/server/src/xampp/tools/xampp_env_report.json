@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "stack": {
+      "type": "string",
+      "description": "stack product",
+      "default": "xamppunixinstaller85stack"
+    }
+  },
+  "additionalProperties": false
+}
