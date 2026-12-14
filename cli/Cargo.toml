@@ -3,7 +3,8 @@
 # project with its own dependency graph (a Rust workspace, or Go for evilginx2), built with
 # `--manifest-path` like a third-party tool: `servers/` and `skills/` are its runnable and written
 # material, `assets/` and `scripts/` sit around the whole thing.
-members = ["crates/*"]
+members = ["mcode/crates/*"]
+exclude = ["mcode/crates/rea-rust"]
 
 resolver = "3"
 
